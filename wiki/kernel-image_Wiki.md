@@ -1,18 +1,18 @@
-# SigmaOS-SigmaOS-kernel-image Component Wiki
+# SigmaOS-kernel-image Component Wiki
 
 ## Overview
-SigmaOS-SigmaOS-kernel-image provides kernel image component for the SigmaOS operating system. It demonstrates the subsystem and integration within the SigmaOS ecosystem, following the principles of clear abstraction and deterministic initialization.
+SigmaOS-kernel-image provides component for the SigmaOS operating system. It demonstrates the subsystem and integration within the SigmaOS ecosystem, following the principles of clear abstraction and deterministic initialization.
 
 ## Principles
-- Single Responsibility
-- SigmaOS-kernel-image Abstraction
-- Fail-Fast on SigmaOS-kernel-image Initialization Errors
-- Deterministic SigmaOS-kernel-image Setup
-- Clear Abstraction Over SigmaOS-kernel-image APIs
-- Composition over Inheritance for SigmaOS-kernel-image extensions
+- **Single Responsibility**: Each component has a single well-defined purpose
+- **SigmaOS-kernel-image Abstraction**: Clear abstraction over the component's APIs and functionality
+- **Fail-Fast on SigmaOS-kernel-image Initialization Errors**: Fail-fast principle for initialization errors
+- **Deterministic SigmaOS-kernel-image Setup**: Deterministic initialization and configuration
+- **Clear Abstraction Over SigmaOS-kernel-image APIs**: Well-defined, clear APIs
+- **Composition over Inheritance for SigmaOS-kernel-image extensions**: Use composition patterns for extensions
 
 ## Architecture
-SigmaOS-SigmaOS-kernel-image follows a SigmaOS-kernel-image pattern:
+SigmaOS-kernel-image follows a SigmaOS-kernel-image pattern:
 - **SigmaOS-kernel-image Core**: Provides SigmaOS-kernel-image support, SigmaOS-kernel-image management, and SigmaOS-kernel-image tracking
 - **Management**: Supports SigmaOS-kernel-image management, SigmaOS-kernel-image configuration, and SigmaOS-kernel-image lifecycle
 - **Tracking**: Supports SigmaOS-kernel-image status, SigmaOS-kernel-image tracking, and SigmaOS-kernel-image lifecycle
@@ -20,10 +20,10 @@ SigmaOS-SigmaOS-kernel-image follows a SigmaOS-kernel-image pattern:
 
 ## API
 The component provides the following public APIs:
--  - Manage a SigmaOS-kernel-image by given configuration
--  - Register a SigmaOS-kernel-image by given name
--  - Get SigmaOS-kernel-image status and SigmaOS-kernel-image availability
--  - Track SigmaOS-kernel-image management and SigmaOS-kernel-image tracking
+- Manage a SigmaOS-kernel-image by given configuration
+- Register a SigmaOS-kernel-image by given name
+- Get SigmaOS-kernel-image status and SigmaOS-kernel-image availability
+- Track SigmaOS-kernel-image management and SigmaOS-kernel-image tracking
 - Error types for SigmaOS-kernel-image failure scenarios or unsupported SigmaOS-kernel-image types
 
 ## Test Structure (Arrange-Act-ASSERT)
@@ -32,11 +32,8 @@ All tests follow the AAA pattern:
 2. **Act**: Execute the code under test (SigmaOS-kernel-image init, SigmaOS-kernel-image management)
 3. **Assert**: Verify the expected SigmaOS-kernel-image results
 
-Example:
-
-
 ## Development
-- Follows Rust best practices with 
+- Follows best practices with clear abstraction boundaries
 - SigmaOS-kernel-image initialization is best-effort; gracefully degrades on unsupported configurations
 - Comprehensive error types for all SigmaOS-kernel-image failure scenarios
 - Unit tests provided for SigmaOS-kernel-image management and configuration
