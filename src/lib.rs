@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! SigmaOS-kernel-image: kernel image component model.
 //!
 //! Real implementation: images, events, validation, deterministic storage.
