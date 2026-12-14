@@ -3,7 +3,7 @@ name = "SigmaOS-kernel-image"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "kernel image component"
+description = "Installed kernel image inventory and boot-pairing audit"
 upstream = []
 
 [contract]
@@ -12,5 +12,5 @@ depends_on = []
 
 [maturity]
 status = "Implemented"
-test_evidence = "Compiles and passes AAA unit tests"
-next_milestone = "Hardware and runtime integration"
+test_evidence = "Existing unit tests cover filename parsing, pairing, missing initramfs, empty boot directories, and newest-version selection"
+next_milestone = "Verify inventory behavior against a mounted SigmaOS root image"

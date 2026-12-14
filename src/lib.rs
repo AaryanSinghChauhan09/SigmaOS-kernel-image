@@ -7,6 +7,7 @@
 //! cross-checks `/lib/modules/<version>` — the checks `kernel-install`,
 //! `dkms`, and bootloader generators rely on.
 
+use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::fs;
@@ -78,6 +79,21 @@ pub fn version_of(name: &str, prefixes: &[&str]) -> Option<String> {
     None
 }
 
+fn directory_entries(path: &Path) -> Result<Vec<fs::DirEntry>, Error> {
+    let entries = fs::read_dir(path).map_err(|source| Error::Io {
+        path: path.to_path_buf(),
+        source,
+    })?;
+    entries
+        .map(|entry| {
+            entry.map_err(|source| Error::Io {
+                path: path.to_path_buf(),
+                source,
+            })
+        })
+        .collect()
+}
+
 /// True when `name` is a kernel image filename (not initrd/config/System).
 fn is_image(name: &str) -> bool {
     !name.starts_with('.') && version_of(name, IMAGE_PREFIXES).is_some()
@@ -90,32 +106,29 @@ fn is_initrd(name: &str) -> bool {
 /// Scan `boot_dir` and `modules_dir`, returning a pairing audit.
 /// `running` is the `uname -r` release (pass `None` to skip).
 pub fn audit(boot_dir: &Path, modules_dir: &Path, running: Option<&str>) -> Result<Audit, Error> {
-    let entries = fs::read_dir(boot_dir)
-        .map_err(|e| Error::Io {
-            path: boot_dir.to_path_buf(),
-            source: e,
-        })?
-        .filter_map(|e| e.ok())
-        .map(|e| e.file_name().to_string_lossy().into_owned())
-        .collect::<Vec<_>>();
+    let mut entries = directory_entries(boot_dir)?;
+    entries.sort_by_key(|entry| entry.file_name());
 
     // version -> paths
     let mut images: BTreeMap<String, PathBuf> = BTreeMap::new();
     let mut initrds: BTreeMap<String, Vec<PathBuf>> = BTreeMap::new();
     let mut configs: BTreeMap<String, PathBuf> = BTreeMap::new();
 
-    for name in &entries {
-        if is_image(name) {
-            if let Some(v) = version_of(name, IMAGE_PREFIXES) {
-                images.insert(v, boot_dir.join(name));
+    for entry in &entries {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if is_image(&name) {
+            if let Some(v) = version_of(&name, IMAGE_PREFIXES) {
+                images.entry(v).or_insert_with(|| boot_dir.join(&name));
             }
-        } else if is_initrd(name) {
-            if let Some(v) = version_of(name, INITRD_PATTERNS) {
-                initrds.entry(v).or_default().push(boot_dir.join(name));
+        } else if is_initrd(&name) {
+            if let Some(v) = version_of(&name, INITRD_PATTERNS) {
+                initrds.entry(v).or_default().push(boot_dir.join(&name));
             }
         } else if let Some(v) = name.strip_prefix("config-") {
             if !v.is_empty() {
-                configs.insert(v.to_string(), boot_dir.join(name));
+                configs
+                    .entry(v.to_string())
+                    .or_insert_with(|| boot_dir.join(&name));
             }
         }
     }
@@ -128,7 +141,17 @@ pub fn audit(boot_dir: &Path, modules_dir: &Path, running: Option<&str>) -> Resu
     for (version, image) in &images {
         let initrd = initrds.get(version).and_then(|v| v.first().cloned());
         let config = configs.get(version).cloned();
-        let has_modules = modules_dir.join(version).is_dir();
+        let modules_path = modules_dir.join(version);
+        let has_modules = match fs::metadata(&modules_path) {
+            Ok(metadata) => metadata.is_dir(),
+            Err(source) if source.kind() == std::io::ErrorKind::NotFound => false,
+            Err(source) => {
+                return Err(Error::Io {
+                    path: modules_path,
+                    source,
+                });
+            }
+        };
         let is_running = running == Some(version.as_str());
         kernels.push(Kernel {
             version: version.clone(),
@@ -154,17 +177,22 @@ pub fn audit(boot_dir: &Path, modules_dir: &Path, running: Option<&str>) -> Resu
         .collect();
 
     // Module dirs that match no installed image.
-    let orphan_modules = fs::read_dir(modules_dir)
-        .map(|rd| {
-            rd.filter_map(|e| e.ok())
-                .filter_map(|e| {
-                    let n = e.file_name().to_string_lossy().into_owned();
-                    e.path().is_dir().then_some(n)
-                })
-                .filter(|v| !images.contains_key(v))
-                .collect()
-        })
-        .unwrap_or_default();
+    let mut module_entries = directory_entries(modules_dir)?;
+    module_entries.sort_by_key(|entry| entry.file_name());
+    let mut orphan_modules = Vec::new();
+    for entry in module_entries {
+        let path = entry.path();
+        let is_directory = fs::metadata(&path)
+            .map_err(|source| Error::Io {
+                path: path.clone(),
+                source,
+            })?
+            .is_dir();
+        let version = entry.file_name().to_string_lossy().into_owned();
+        if is_directory && !images.contains_key(&version) {
+            orphan_modules.push(version);
+        }
+    }
 
     Ok(Audit {
         kernels,
@@ -174,13 +202,62 @@ pub fn audit(boot_dir: &Path, modules_dir: &Path, running: Option<&str>) -> Resu
     })
 }
 
-/// Newest kernel version by sort order (versions sort lexically for
-/// same-width fields; distro versions like `7.0.0-43` order correctly).
+/// Newest kernel version by natural version order, so numeric fields such
+/// as `6.10` sort after `6.9`.
 pub fn newest(audit: &Audit) -> Option<&Kernel> {
     audit
         .kernels
         .iter()
-        .max_by(|a, b| a.version.cmp(&b.version))
+        .max_by(|a, b| natural_version_cmp(&a.version, &b.version))
+}
+
+fn natural_version_cmp(left: &str, right: &str) -> Ordering {
+    let left_runs = version_runs(left);
+    let right_runs = version_runs(right);
+    for (a, b) in left_runs.iter().zip(&right_runs) {
+        let a_numeric = a.bytes().all(|byte| byte.is_ascii_digit());
+        let b_numeric = b.bytes().all(|byte| byte.is_ascii_digit());
+        let order = match (a_numeric, b_numeric) {
+            (true, true) => {
+                let a = a.trim_start_matches('0');
+                let b = b.trim_start_matches('0');
+                a.len().cmp(&b.len()).then_with(|| a.cmp(b))
+            }
+            (true, false) => Ordering::Greater,
+            (false, true) => Ordering::Less,
+            (false, false) => a.cmp(b),
+        };
+        if order != Ordering::Equal {
+            return order;
+        }
+    }
+    left_runs.len().cmp(&right_runs.len())
+}
+
+fn version_runs(version: &str) -> Vec<&str> {
+    let mut runs = Vec::new();
+    let mut start = 0;
+    let mut digit_kind = None;
+    for (index, character) in version.char_indices() {
+        if !character.is_ascii_alphanumeric() {
+            if start < index {
+                runs.push(&version[start..index]);
+            }
+            start = index + character.len_utf8();
+            digit_kind = None;
+            continue;
+        }
+        let is_digit = character.is_ascii_digit();
+        if digit_kind.is_some_and(|kind| kind != is_digit) {
+            runs.push(&version[start..index]);
+            start = index;
+        }
+        digit_kind = Some(is_digit);
+    }
+    if start < version.len() {
+        runs.push(&version[start..]);
+    }
+    runs
 }
 
 #[cfg(test)]

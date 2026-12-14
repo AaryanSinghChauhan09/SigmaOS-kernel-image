@@ -1,47 +1,49 @@
-# SigmaOS-kernel-image Component Wiki
+# SigmaOS kernel image inventory
 
-## Overview
-SigmaOS-kernel-image provides component for the SigmaOS operating system. It demonstrates the subsystem and integration within the SigmaOS ecosystem, following the principles of clear abstraction and deterministic initialization.
+## Role
 
-## Principles
-- **Single Responsibility**: Each component has a single well-defined purpose
-- **SigmaOS-kernel-image Abstraction**: Clear abstraction over the component's APIs and functionality
-- **Fail-Fast on SigmaOS-kernel-image Initialization Errors**: Fail-fast principle for initialization errors
-- **Deterministic SigmaOS-kernel-image Setup**: Deterministic initialization and configuration
-- **Clear Abstraction Over SigmaOS-kernel-image APIs**: Well-defined, clear APIs
-- **Composition over Inheritance for SigmaOS-kernel-image extensions**: Use composition patterns for extensions
+This component audits the installed files that make up a bootable kernel
+pairing. It reads a boot directory and a module directory and reports the
+versioned kernel image, matching initramfs, optional config file, matching
+module directory, and whether the version is currently running.
 
-## Architecture
-SigmaOS-kernel-image follows a SigmaOS-kernel-image pattern:
-- **SigmaOS-kernel-image Core**: Provides SigmaOS-kernel-image support, SigmaOS-kernel-image management, and SigmaOS-kernel-image tracking
-- **Management**: Supports SigmaOS-kernel-image management, SigmaOS-kernel-image configuration, and SigmaOS-kernel-image lifecycle
-- **Tracking**: Supports SigmaOS-kernel-image status, SigmaOS-kernel-image tracking, and SigmaOS-kernel-image lifecycle
-- **Error Handling**: Fail-fast on invalid SigmaOS-kernel-image configurations or unsupported SigmaOS-kernel-image types
+It is an inventory and consistency checker. It does not build kernels, install
+packages, edit bootloader entries, or load a kernel.
 
-## API
-The component provides the following public APIs:
-- Manage a SigmaOS-kernel-image by given configuration
-- Register a SigmaOS-kernel-image by given name
-- Get SigmaOS-kernel-image status and SigmaOS-kernel-image availability
-- Track SigmaOS-kernel-image management and SigmaOS-kernel-image tracking
-- Error types for SigmaOS-kernel-image failure scenarios or unsupported SigmaOS-kernel-image types
+## CLI
 
-## Test Structure (Arrange-Act-ASSERT)
-All tests follow the AAA pattern:
-1. **Arrange**: Set up test environment with specific SigmaOS-kernel-image configuration
-2. **Act**: Execute the code under test (SigmaOS-kernel-image init, SigmaOS-kernel-image management)
-3. **Assert**: Verify the expected SigmaOS-kernel-image results
+```sh
+sigmaos-kernel-image list [--boot DIR] [--modules DIR]
+sigmaos-kernel-image check [--boot DIR] [--modules DIR]
+sigmaos-kernel-image current
+```
 
-## Development
-- Follows best practices with clear abstraction boundaries
-- SigmaOS-kernel-image initialization is best-effort; gracefully degrades on unsupported configurations
-- Comprehensive error types for all SigmaOS-kernel-image failure scenarios
-- Unit tests provided for SigmaOS-kernel-image management and configuration
-- Integration tests for full SigmaOS-kernel-image system with actual SigmaOS-kernel-image integration
+By default, `list` and `check` scan `/boot` and `/lib/modules`. Set
+`SIGMAOS_BOOT_DIR` or `SIGMAOS_MODULES_DIR` to inspect another root, or pass
+the corresponding command-line option. `current` reports the running release
+using `uname -r`.
 
-## TODO
-- Add support for additional SigmaOS-kernel-image types
-- Expand SigmaOS-kernel-image capabilities (SigmaOS-kernel-image features, SigmaOS-kernel-image configurations, SigmaOS-kernel-image tracking)
-- Add lifecycle features (SigmaOS-kernel-image tracking, SigmaOS-kernel-image lifecycle, SigmaOS-kernel-image propagation)
-- Create integration tests with actual SigmaOS-kernel-image systems and SigmaOS-kernel-image integration
-- Implement SigmaOS-kernel-image persistence and SigmaOS-kernel-image state management
+`check` exits with status 1 when a kernel lacks an initramfs or module
+directory, or when it finds an orphan initramfs or module directory. Missing
+directories, unreadable entries, and metadata errors are reported as scan
+errors; they are not reported as an empty or healthy inventory.
+
+## Library API
+
+- `audit(boot_dir, modules_dir, running)` builds the inventory and reports
+  pairing issues. It returns an error if either directory cannot be scanned.
+- `newest(audit)` selects the highest inventory version using numeric runs, so
+  version `6.10` sorts after `6.9`.
+- `version_of(name, prefixes)` extracts the suffix of a recognized filename.
+
+Kernel image and config files that share a version are selected in sorted
+filename order. Initramfs alternatives are retained in the audit, with the
+first sorted filename used as the primary pairing.
+
+## Limits
+
+The checker validates names, file metadata, and directory pairings. It does
+not inspect image contents, verify signatures, prove that an image can boot,
+or compare versions using distribution-specific package rules. Run it against
+the target root filesystem for an installation audit; scanning the live root
+only describes the files visible there.
