@@ -7,11 +7,11 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 ## Current working status
 
 - **Component:** SigmaOS-kernel-image
-- **Description:** kernel image component
-- **Implementation:** Rust crate — 2 source file(s), ~419 LOC
+- **Description:** Installed kernel image inventory and boot-pairing audit
+- **Implementation:** Rust crate — 2 source file(s), ~496 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 3
-- **Last commit:** docs: add STATUS.md with status, connections, AI rules, and roadmap (2026-12-08)
+- **Last commit:** fix(kernel-image): preserve scan errors and deterministic version selection (2026-12-14)
 - **Working tree:** clean
 
 ## Connection status
