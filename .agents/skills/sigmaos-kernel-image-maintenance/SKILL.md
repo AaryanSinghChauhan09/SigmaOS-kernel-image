@@ -1,6 +1,6 @@
 ---
 name: sigmaos-kernel-image-maintenance
-description: Maintain SigmaOS-kernel-image (system): Installed kernel image inventory and boot-pairing audit
+description: "Maintain SigmaOS-kernel-image (system): Installed kernel image inventory and boot-pairing audit"
 ---
 
 # SigmaOS-kernel-image Maintenance & Parity Skill
