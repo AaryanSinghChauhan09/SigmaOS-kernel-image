@@ -7,7 +7,7 @@ description = "Installed kernel image inventory and boot-pairing audit"
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["sigmaos-kernel-image"]
 depends_on = []
 
 [maturity]
