@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** kernel image component
+- **Description:** Installed kernel image inventory and boot-pairing audit
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-kernel-image` · Version `0.1.0` · Kind `kernel_subsystem` · Category `Kernel`
 - **Declared Maturity:** `Implemented` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
