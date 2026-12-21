@@ -8,10 +8,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-kernel-image
 - **Description:** Installed kernel image inventory and boot-pairing audit
-- **Implementation:** Rust crate — 2 source file(s), ~496 LOC
+- **Implementation:** Rust — 3 source file(s), ~506 LOC + 1 shell script(s), ~77 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 3
-- **Last commit:** docs(readme): regenerate with extracted CLI usage (2026-12-21)
+- **Last commit:** docs(skill): fill maintenance status fields from STATUS.md (2026-12-21)
 - **Working tree:** clean
 
 ## Connection status
