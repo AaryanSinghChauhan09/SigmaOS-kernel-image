@@ -3,7 +3,7 @@ name = "SigmaOS-kernel-image"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS kernel-image component - kernel_subsystem"
+description = "Installed kernel image inventory and boot-pairing audit"
 
 [lib]
 name = "kernel_image"
