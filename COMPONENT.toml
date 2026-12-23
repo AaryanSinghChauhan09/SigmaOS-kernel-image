@@ -4,6 +4,7 @@ tier = 2
 stability = "beta"
 language = "rust"
 description = "Installed kernel image inventory and boot-pairing audit"
+license = "GPL-3.0-or-later"
 upstream = []
 
 [contract]
